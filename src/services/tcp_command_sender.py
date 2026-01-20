@@ -11,7 +11,7 @@ class TcpCommandSender:
         self.entry = tk.Entry(master, font=("Courier New", 10), width=50)
         self.entry.pack(pady=5)
 
-        self.send_button = ttk.Button(master, text="Enviar TCP", command=self.send_command)
+        self.send_button = ttk.Button(master, text="Send TCP", command=self.send_command)
         self.send_button.pack(pady=5)
 
         self.target_ip = "127.0.0.1"
@@ -25,11 +25,11 @@ class TcpCommandSender:
 
     def _send_tcp_command_thread(self, command):
         try:
-            target_ip = "127.0.0.1"   # Altere para o IP correto, se for diferente
-            target_port = 6000        # Altere para a porta correta (ex: porta de controle)
+            target_ip = "127.0.0.1"   # Change to correct IP if different
+            target_port = 6000        # Change to correct port (e.g., control port)
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 s.connect((target_ip, target_port))
-                s.sendall((command + "\r\n").encode('utf-8'))  # Inclui terminador, se necessário
+                s.sendall((command + "\r\n").encode('utf-8'))  # Includes terminator if needed
                 response = s.recv(1024).decode('utf-8')
 
             self.send_callback(f"[TO TCP DEVICE] {command}")

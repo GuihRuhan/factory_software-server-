@@ -17,7 +17,7 @@ class MainController:
         self,
         update_status_callback=None,
         update_traffic_callback=None,
-        update_tcp_traffic_callback=None,     # callback para tráfego TCP
+        update_tcp_traffic_callback=None,     # callback for TCP traffic
         update_progress_callback=None,
         highlight_command_callback=None,
         
@@ -25,16 +25,16 @@ class MainController:
         self.serial_connection = None
         self.command_manager = CommandManager()
         self.folder_selected = None
-        self.log_folder = None  # Nova variável para salvar caminho da pasta de logs
+        self.log_folder = None  # New variable to save log folder path
         self.selected_port = None
         self.stop_signal = False
         self.excel_file_path = None
         self.excel_data = []
 
-        # Callbacks da GUI
+        # GUI Callbacks
         self.update_status = update_status_callback
-        self.update_traffic = update_traffic_callback          # tráfego serial
-        self.update_tcp_traffic = update_tcp_traffic_callback  # tráfego TCP
+        self.update_traffic = update_traffic_callback          # Serial traffic
+        self.update_tcp_traffic = update_tcp_traffic_callback  # TCP traffic
         self.update_progress = update_progress_callback
         self.highlight_command_callback = highlight_command_callback
 
@@ -54,9 +54,9 @@ class MainController:
         self.folder_selected = os.path.dirname(file_path)
         try:
             self.command_manager.load_commands(file_path)
-            self.update_status("Arquivo de comandos carregado com sucesso!", "#4CAF50")
+            self.update_status("Command file loaded successfully!", "#4CAF50")
         except Exception as e:
-            self.update_status(f"Erro ao carregar comandos: {e}", "#f44336")
+            self.update_status(f"Error loading commands: {e}", "#f44336")
             print(f"[ERROR] {e}")
 
     def set_log_folder(self, folder_path):
@@ -72,30 +72,30 @@ class MainController:
 
     def start_connection(self):
         if not self.selected_port:
-            self.update_status("[ERRO] Nenhuma porta COM selecionada.", "#f44336")
+            self.update_status("[ERROR] No COM port selected.", "#f44336")
             return
 
         if not self.is_port_available(self.selected_port):
-            self.update_status(f"[ERRO] Porta {self.selected_port} não disponível no sistema.", "#f44336")
+            self.update_status(f"[ERROR] Port {self.selected_port} not available on the system.", "#f44336")
             return
 
         if self.serial_connection is not None:
             try:
                 self.serial_connection.close()
-                print(f"[INFO] Porta {self.selected_port} fechada com sucesso antes de nova conexão.")
+                print(f"[INFO] Port {self.selected_port} closed successfully before new connection.")
             except Exception as e:
-                print(f"[ERROR] Erro ao fechar porta anterior: {e}")
+                print(f"[ERROR] Error closing previous port: {e}")
 
         try:
-            print(f"[DEBUG] Tentando abrir porta: {self.selected_port}")
+            print(f"[DEBUG] Trying to open port: {self.selected_port}")
             self.serial_connection = SerialConnection(
                 port=self.selected_port,
                 hercules_callback=self.update_hercules_area
             )
             self.serial_connection.start_hercules_mode()
-            self.update_status(f"[OK] Conectado na porta {self.selected_port}", "#4CAF50")
+            self.update_status(f"[OK] Connected to port {self.selected_port}", "#4CAF50")
         except Exception as e:
-            self.update_status(f"[ERRO] Falha ao conectar na porta {self.selected_port}: {e}", "#f44336")
+            self.update_status(f"[ERROR] Failed to connect to port {self.selected_port}: {e}", "#f44336")
             print(f"[ERROR] {e}")
 
     def start_listening(self):
@@ -117,31 +117,21 @@ class MainController:
 
     def send_commands_before_listening(self):
         config_commands = [
-            "tcSetSN=212527000008",
-            # TROCAR
-            # "tcSetSN=202527000043",
 
-            # "tcSetAPN=lyra.m2m.com.br",
-            # "tcSetAPNUserName=lyra",
-            # "tcSetAPNPWD=lyra",
-
-            "tcSetAPN=m2m.arqia.br",
-            "tcSetAPNUserName=arqia",
-            "tcSetAPNPWD=arqia",
-            
+            # "tcSetSN=202527000006",
+            # "tcSetAPN=m2m.arqia.br",
+            # "tcSetAPNUserName=arqia",
+            # "tcSetAPNPWD=arqia", 
+                       
             "tcSetTcpServer=201.13.62.141,19000",
-            "tcSetIgnitionDetPeriod=5",
-            "tcSetEnterSleepModeTime=60",
-            "tcSetReportPeriodInTrip=600",
-            "tcSetReportPeriodNotInTrip=180",
+            "tcSetIgnitionDetPeriod=5",           
+            "tcSetReportPeriodNotInTrip=300",
             "tcSetLogLevel=4",
-            "tcSetHeartBeatTime=60"
-            
-
+                             
         ]
 
         total_cmds = len(config_commands)
-        self.update_status("Enviando comandos de configuração...", "#4CAF50")
+        self.update_status("Sending configuration commands...", "#4CAF50")
         if self.update_progress:
             self.update_progress(0, total_cmds)
 
@@ -152,7 +142,7 @@ class MainController:
             if self.highlight_command_callback:
                 self.highlight_command_callback(idx)
 
-            print(f"[CONFIG] Enviando {idx + 1}/{total_cmds}: {cmd}")
+            print(f"[CONFIG] Sending {idx + 1}/{total_cmds}: {cmd}")
             response = self.serial_connection.send_command(cmd)
 
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -166,14 +156,14 @@ class MainController:
 
     def send_manual_command(self, cmd: str):
         """
-        Envia um comando digitado manualmente para o dispositivo via porta serial.
+        Sends a manually entered command to the device via the serial port.
         """
         if not self.serial_connection:
-            self.update_status("[ERRO] Nenhuma conexão serial ativa.", "#f44336")
+            self.update_status("[ERROR] No active serial connection.", "#f44336")
             return
 
         try:
-            # Envia para o dispositivo
+            # Send to device
             response = self.serial_connection.send_command(cmd)
 
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -182,18 +172,18 @@ class MainController:
                 f"[{timestamp}] [FROM DEVICE] [{response}]\n\n"
             )
 
-            # Atualiza área de tráfego serial
+            # Update serial traffic area
             if self.update_traffic:
                 self.update_traffic(log_entry)
 
-            # Salva logs
+            # Save logs
             self.save_serial_log_to_txt(log_entry)
             self.save_command_to_excel(log_entry)
 
-            self.update_status(f"Comando enviado: {cmd}", "#4CAF50")
+            self.update_status(f"Command sent: {cmd}", "#4CAF50")
 
         except Exception as e:
-            self.update_status(f"[ERRO] Falha ao enviar comando: {e}", "#f44336")
+            self.update_status(f"[ERROR] Failed to send command: {e}", "#f44336")
             print(f"[ERROR - send_manual_command] {e}")
 
     
@@ -243,40 +233,40 @@ class MainController:
             match = re.search(pattern, log_message)
 
             if match:
-                origem = match.group(1)
-                conteudo = match.group(2)
+                origin = match.group(1)
+                content = match.group(2)
 
-                # Se for comando Txx ou Sxx
-                if conteudo.startswith("T") or conteudo.startswith("S") or ",T" in conteudo or ",S" in conteudo:
-                    timestamp_raw = conteudo.split(",")[0]
-                    
-                    # Confere se o timestamp parece válido (AAAA-MM-DD HH:MM:SS)
+                # if it is a command Txx or Sxx
+                if content.startswith("T") or content.startswith("S") or ",T" in content or ",S" in content:
+                    timestamp_raw = content.split(",")[0]
+
+                    # Check if the timestamp seems valid (AAAA-MM-DD HH:MM:SS)
                     if re.match(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", timestamp_raw):
-                        timestamp_formatado = timestamp_raw.split(" ")[1]  # Só a hora
+                        timestamp_formatted = timestamp_raw.split(" ")[1]  # Só a hora
                     else:
-                        timestamp_formatado = datetime.now().strftime("%H:%M:%S")
+                        timestamp_formatted = datetime.now().strftime("%H:%M:%S")
 
                     self.excel_data.append({
-                        "Timestamp": timestamp_formatado,
-                        "Origem": origem,
-                        "Comando": conteudo
+                        "Timestamp": timestamp_formatted,
+                        "Origin": origin,
+                        "Command": content
                     })
 
                     self._export_to_excel()
 
         except Exception as e:
-            print(f"Erro ao salvar no Excel: {e}")
+            print(f"Error saving to Excel: {e}")
 
     def _export_to_excel(self):
         df = pd.DataFrame(self.excel_data)
 
-        # Cria a pasta se necessário
+        # Create the folder if it doesn't exist
         if not os.path.exists("logs"):
             os.makedirs("logs")
 
         if not self.excel_file_path:
             today = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            self.excel_file_path = f"logs/trafego_T_S_{today}.xlsx"
+            self.excel_file_path = f"logs/traffic_T_S_{today}.xlsx"
 
         df.to_excel(self.excel_file_path, index=False)
 
@@ -286,7 +276,7 @@ class MainController:
             try:
                 self.serial_connection.close()
             except Exception as e:
-                print(f"[ERROR] Erro ao fechar conexão serial: {e}")
+                print(f"[ERROR] Error closing serial connection: {e}")
         if self.tcp_server:
             self.tcp_server.stop()
-        self.update_status("Conexão parada!", "#f44336")
+        self.update_status("Connection stopped!", "#f44336")

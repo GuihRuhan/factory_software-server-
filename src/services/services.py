@@ -12,7 +12,7 @@ class SerialConnection:
         self.timeout = timeout
         self.ser = serial.Serial(port, baudrate, timeout=timeout)
         self.listening = False
-        self.hercules_callback = hercules_callback  # Atualiza a GUI com o tráfego serial
+        self.hercules_callback = hercules_callback  # Updates GUI with serial traffic
 
     def start_hercules_mode(self):
         self.listening = True
@@ -30,7 +30,7 @@ class SerialConnection:
                     if self.hercules_callback:
                         self.hercules_callback(f"[RX] {line}")
 
-                    # Simula resposta automática para comandos tipo S7, S12, etc.
+                    # Simulates automatic response to commands like S7, S12, etc.
                     match = re.search(r"S(\d+)", line)
                     if match:
                         number = match.group(1)
@@ -75,7 +75,7 @@ class TCPServerEmulator:
         self.server_socket = None
         self.client_socket = None
         self.is_running = False
-        self.log_callback = log_callback  # Para mostrar o tráfego TCP na GUI
+        self.log_callback = log_callback  # Updates GUI with TCP traffic
 
     def start(self):
         self.is_running = True
@@ -84,16 +84,16 @@ class TCPServerEmulator:
         self.server_socket.listen(1)
         threading.Thread(target=self.accept_client, daemon=True).start()
         self.log(f"[TCP SERVER] Listening on {self.host}:{self.port}...")
-        self.server_socket.settimeout(1)  # 1 segundo, ajustável
+        self.server_socket.settimeout(1)  # 1 second, adjustable
 
     def accept_client(self):
         while self.is_running:
             try:
                 client, addr = self.server_socket.accept()
                 self.client_socket = client
-                self.log(f"[TCP SERVER] Cliente conectado: {addr}")
+                self.log(f"[TCP SERVER] Connected client: {addr}")
 
-                # Depois de aceitar, começa a escutar o cliente
+                # After accepting, start listening to the customer
                 threading.Thread(target=self.handle_client, daemon=True).start()
 
             except socket.timeout:
@@ -119,7 +119,7 @@ class TCPServerEmulator:
                     message = data.decode(errors="ignore").strip()
                     self.log(f"[TCP RX] {message}")
 
-                    # Exemplo de resposta genérica
+                    # Example of generic response
                     response = f"Server received: {message}\r\n"
                     self.client_socket.sendall(response.encode())
                     self.log(f"[TCP TX] {response.strip()}")

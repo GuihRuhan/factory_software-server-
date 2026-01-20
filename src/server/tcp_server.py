@@ -10,7 +10,7 @@ class TCPServerEmulator:
         self.server_socket = None
         self.client_socket = None
         self.is_running = False
-        self.log_callback = log_callback  # Callback para exibir log na interface Tkinter, se quiser
+        self.log_callback = log_callback  # Callback to display log in Tkinter interface, if desired
 
     def log(self, text, level="INFO"):
         timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -24,29 +24,29 @@ class TCPServerEmulator:
             self.update_tcp_traffic(text)
     
     def start(self):
-        """Inicia o servidor TCP em uma thread separada."""
+        """Starts the TCP server in a separate thread."""
         try:
             self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # Reuso de porta
+            self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # Port reuse
             self.server_socket.bind((self.host, self.port))
             self.server_socket.listen(1)
-            self.server_socket.settimeout(1)  # Timeout no accept para permitir parar o servidor depois
+            self.server_socket.settimeout(1)  # Timeout on accept to allow stopping the server later
 
             self.is_running = True
             threading.Thread(target=self.accept_client, daemon=True).start()
 
-            self.log(f"TCP Server escutando em {self.host}:{self.port}")
+            self.log(f"TCP Server listening on {self.host}:{self.port}")
         except Exception as e:
-            self.log(f"Erro ao iniciar o servidor TCP: {e}", level="ERROR")
+            self.log(f"Error starting TCP server: {e}", level="ERROR")
 
     def accept_client(self):
-        """Aceita conexões de clientes de forma contínua."""
+        """Accepts client connections continuously."""
         while self.is_running:
             try:
                 client, addr = self.server_socket.accept()
                 self.client_socket = client
-                self.client_socket.settimeout(1)  # Timeout na leitura
-                self.log(f"Cliente conectado: {addr}")
+                self.client_socket.settimeout(1)  # Timeout on read
+                self.log(f"Client connected: {addr}")
 
                 threading.Thread(target=self.handle_client, daemon=True).start()
 
@@ -56,13 +56,13 @@ class TCPServerEmulator:
                 self.log(f"[ERROR - Accept Client] {e}", level="ERROR")
 
     def handle_client(self):
-        """Processa mensagens do cliente e envia respostas."""
+        """Processes messages from the client and sends responses."""
         try:
             while self.is_running:
                 try:
                     data = self.client_socket.recv(1024)
                     if not data:
-                        self.log("Cliente desconectado.")
+                        self.log("Client disconnected.")
                         break
 
                     timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -70,7 +70,7 @@ class TCPServerEmulator:
                     self.log(f"[TCP RX] [{timestamp},{message}]")
 
 
-                    # Gera resposta de acordo com o conteúdo recebido
+                    # Generates a response based on the received content
                     response = self.generate_response(message)
 
                     self.client_socket.sendall(response.encode())
@@ -91,7 +91,7 @@ class TCPServerEmulator:
             self.client_socket = None
 
     def generate_response(self, message):
-        """Gera uma resposta com base no comando recebido, simulando comportamento tipo Hercules."""
+        """Generates a response based on the received command, simulating Hercules-like behavior."""
         if "S7" in message:
             return "T7\r\n"
         elif "S12" in message:
@@ -102,7 +102,7 @@ class TCPServerEmulator:
             return "OK\r\n"
 
     def stop(self):
-        """Para o servidor TCP e fecha os sockets."""
+        """Stops the TCP server and closes the sockets."""
         self.is_running = False
         try:
             if self.client_socket:
@@ -119,7 +119,7 @@ class TCPServerEmulator:
                     pass
                 self.server_socket.close()
 
-            self.log("Servidor TCP encerrado com sucesso.", level="INFO")
+            self.log("TCP Server stopped successfully.", level="INFO")
 
         except Exception as e:
             self.log(f"[ERROR - Stop Server] {e}", level="ERROR")

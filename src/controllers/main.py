@@ -14,11 +14,11 @@ class Gui:
         self.root.title("factory_software")
         self.root.geometry("900x750")
         self.root.configure(bg="#f0f4f7")
-        self.log_folder = os.path.join(os.getcwd(), "logs")  # pasta padrão
+        self.log_folder = os.path.join(os.getcwd(), "logs")  # Default folder
 
         self.status_labels = []
 
-        # Controlador principal
+        # Controller
         self.controller = MainController(
             update_status_callback=self.update_status,
             update_traffic_callback=self.update_serial_traffic,
@@ -27,27 +27,27 @@ class Gui:
             highlight_command_callback=self.highlight_current_command,
         )
 
-        # Cria todos os widgets
+        # Create all widgets
         self.create_widgets()
 
-        # Atualiza as portas COM
+        # Update COM ports
         self.update_com_ports()
 
-        # Função de log
+        # Log function
         self.append_log = self._append_to_log_widget
 
-        # Inicia os servidores
+        # Start servers
         start_servers(log_callback=self.append_log)
 
     def create_widgets(self):
-        # ---------- Estilos ----------
+        # ---------- Styles ----------
         style = ttk.Style()
         style.theme_use("clam")
         style.configure("TLabel", background="#f0f4f7", font=("Segoe UI", 10))
         style.configure("TCombobox", padding=5)
         style.configure("CurrentCommand.TLabel", background="#cfe2f3", font=("Segoe UI", 9, "bold"))
 
-        # ---------- Painel lateral ----------
+        # ---------- Lateral Panel ----------
         side_frame = tk.Frame(self.root, bg="#004d61", width=220)
         side_frame.pack(side="left", fill="y")
 
@@ -58,11 +58,11 @@ class Gui:
         image_label.image = image_tk
         image_label.pack(pady=30)
 
-        # ---------- Painel principal ----------
+        # ---------- Main Panel ----------
         main_frame = tk.Frame(self.root, bg="#f0f4f7")
         main_frame.pack(side="right", fill="both", expand=True)
 
-        # ---------- Topo ----------
+        # ---------- Top ----------
         top_frame = tk.Frame(main_frame, bg="#f0f4f7")
         top_frame.pack(pady=15, padx=25, fill="x")
 
@@ -81,8 +81,10 @@ class Gui:
 
         self.stop_button = ttk.Button(top_frame, text="Stop", command=self.controller.stop_connection)
         self.stop_button.pack(side="left", padx=10)
+        
+        
 
-        # ---------- Status e progresso ----------
+        # ---------- Status and progress ----------
         self.status_label = tk.Label(
             main_frame,
             text="Waiting for device connection...",
@@ -97,12 +99,12 @@ class Gui:
         )
         self.progress_bar.pack(pady=12)
 
-        # ---------- Painéis Serial e TCP ----------
+        # ---------- Serial and TCP Panels ----------
         panels_frame = tk.Frame(main_frame, bg="#f0f4f7")
         panels_frame.pack(padx=25, pady=8, fill="both", expand=True)
 
         # --- Serial ---
-        serial_frame = tk.LabelFrame(panels_frame, text="Tráfego Serial")
+        serial_frame = tk.LabelFrame(panels_frame, text="Serial Traffic")
         serial_frame.pack(side="left", fill="both", expand=True, padx=5, pady=5)
 
         self.serial_traffic_box = scrolledtext.ScrolledText(
@@ -111,7 +113,7 @@ class Gui:
         )
         self.serial_traffic_box.pack(fill="both", expand=True, pady=4)
 
-        # Campo e botão para enviar comando Serial
+        # Field and button to send Serial command
         serial_cmd_frame = tk.Frame(serial_frame, bg="#f0f4f7")
         serial_cmd_frame.pack(fill="x", pady=5)
 
@@ -119,13 +121,13 @@ class Gui:
         self.command_entry.pack(side="left", padx=5)
 
         send_button = ttk.Button(
-            serial_cmd_frame, text="Enviar Serial",
+            serial_cmd_frame, text="Send Serial",
             command=lambda: self.controller.send_manual_command(self.command_entry.get())
         )
         send_button.pack(side="left", padx=5)
 
         # --- TCP ---
-        tcp_frame = tk.LabelFrame(panels_frame, text="Tráfego TCP")
+        tcp_frame = tk.LabelFrame(panels_frame, text="TCP Traffic")
         tcp_frame.pack(side="left", fill="both", expand=True, padx=5, pady=5)
 
         self.tcp_traffic_box = scrolledtext.ScrolledText(
@@ -134,7 +136,7 @@ class Gui:
         )
         self.tcp_traffic_box.pack(fill="both", expand=True, pady=4)
 
-        # Campo e botão para enviar comando TCP
+        # Field and button to send TCP command
         tcp_cmd_frame = tk.Frame(tcp_frame, bg="#f0f4f7")
         tcp_cmd_frame.pack(fill="x", pady=5)
 
@@ -142,12 +144,12 @@ class Gui:
             tcp_cmd_frame, send_callback=self._append_to_log_widget
         )
 
-    # ---------- Funções auxiliares ----------
+    # ---------- Auxiliary Functions ----------
     def select_log_folder(self):
-        folder = filedialog.askdirectory(title="Selecione a pasta de destino dos logs")
+        folder = filedialog.askdirectory(title="Select the destination folder for the logs")
         if folder:
             self.controller.set_log_folder(folder)
-            self.update_status(f"Pasta de logs definida: {folder}", "#005bc5")
+            self.update_status(f"Log folder set: {folder}", "#005bc5")
 
     def set_log_folder(self, path):
         self.log_folder = path
@@ -166,7 +168,7 @@ class Gui:
             self.listen_button.config(command=self.controller.start_listening)
         else:
             self.com_port_dropdown.set("")
-            self.update_status("Nenhuma porta COM encontrada", "red")
+            self.update_status("No COM port found", "red")
 
     def update_status(self, msg, color):
         self.status_label.config(text=msg, fg=color)
@@ -176,8 +178,8 @@ class Gui:
         self.serial_traffic_box.see(tk.END)
 
     def update_tcp_traffic(self, text):
-        self.tcp_traffic_box.insert(tk.END, text)
-        self.tcp_traffic_box.see(tk.END)
+        self.tcp_traffic_box.insert("1.0", text + "\n")
+        self.tcp_traffic_box.see("1.0")
 
     def update_progress(self, value, maximum=None):
         if maximum is not None:
@@ -201,13 +203,13 @@ class Gui:
                 label.configure(style="TLabel")
 
 
-# ---------- Função para listar portas COM ----------
+# ---------- Function to list COM ports ----------
 def list_ports():
     ports = serial.tools.list_ports.comports()
     return [port.device for port in ports]
 
 
-# ---------- Inicialização ----------
+# ---------- Initialization ----------
 if __name__ == "__main__":
     root = tk.Tk()
     gui = Gui(root)

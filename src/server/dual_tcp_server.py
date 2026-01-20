@@ -12,21 +12,21 @@ device_connections = {}
 control_connections = []
 shutdown_requested = False
 
-# Início da planilha
+# Start of worksheet
 wb = Workbook()
 ws = wb.active
 ws.title = "Logs TCP"
 
-# Cabeçalhos
-ws.append(["Timestamp", "Origem", "Tipo", "Mensagem"])
+# Headers
+ws.append(["Timestamp", "Origin", "Type", "Message"])
 
-# Lock para escrita segura na planilha
+# Lock for safe writing to the spreadsheet
 excel_lock = threading.Lock()
 
 
-def salvar_no_excel(timestamp, origem, tipo, mensagem):
+def save_to_excel(timestamp, origin, type, message):
     with excel_lock:
-        ws.append([timestamp, origem, tipo, mensagem])
+        ws.append([timestamp, origin, type, message])
         wb.save("log_tcp.xlsx")
 
 
@@ -61,7 +61,7 @@ def handle_device_connection(conn, addr, log_callback=None):
                 msg = data.decode(errors='ignore').strip()
 
                 timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
-                salvar_no_excel(timestamp, "DEVICE", "RECV", msg)
+                save_to_excel(timestamp, "DEVICE", "RECV", msg)
 
                 if log_callback:
                     log_callback(f"[FROM DEVICE] {msg}")
@@ -80,7 +80,7 @@ def handle_device_connection(conn, addr, log_callback=None):
                         s1 = f"[{parts[0]},S1,1]\r\n"
                         conn.sendall(s1.encode())
 
-                        salvar_no_excel(timestamp, "SERVER", "SEND", s1.strip())
+                        save_to_excel(timestamp, "SERVER", "SEND", s1.strip())
 
                         connected = True
                         if log_callback:
@@ -92,7 +92,7 @@ def handle_device_connection(conn, addr, log_callback=None):
                         ack = f"[{parts[0]},S{msg_type[1:]}]\r\n"
                         conn.sendall(ack.encode())
 
-                        salvar_no_excel(timestamp, "SERVER", "SEND", ack.strip())
+                        save_to_excel(timestamp, "SERVER", "SEND", ack.strip())
 
                         if log_callback:
                             log_callback(f"[TO DEVICE] {ack.strip()}")
@@ -119,7 +119,7 @@ def handle_control_connection(conn, addr, log_callback=None):
             timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
             msg = data.decode(errors='ignore').strip()
 
-            salvar_no_excel(timestamp, "CONTROL", "RECV", msg)
+            save_to_excel(timestamp, "CONTROL", "RECV", msg)
 
             if log_callback:
                 log_callback(f"[FROM CONTROL] {msg}")
@@ -130,7 +130,7 @@ def handle_control_connection(conn, addr, log_callback=None):
                 if len(parts) >= 3 and parts[1].startswith('S'):
                     forward_to_devices(f"{msg}\r\n")
 
-                    salvar_no_excel(timestamp, "SERVER", "SEND", msg)
+                    save_to_excel(timestamp, "SERVER", "SEND", msg)
 
                     if log_callback:
                         log_callback(f"[TO DEVICE] {msg}")
@@ -143,10 +143,13 @@ def handle_control_connection(conn, addr, log_callback=None):
         control_connections.remove(conn)
 
 
-def start_servers(log_callback=None):
+def start_servers(log_callback=None, device_port=19000, control_port=6000):
+    global DEVICE_PORT, CONTROL_PORT
+    DEVICE_PORT = device_port
+    CONTROL_PORT = control_port
+
     threading.Thread(target=start_device_server, args=(log_callback,), daemon=True).start()
     threading.Thread(target=start_control_server, args=(log_callback,), daemon=True).start()
-
 
 def start_device_server(log_callback=None):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
